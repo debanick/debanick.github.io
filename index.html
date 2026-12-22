@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debanik Mandal</title>
+<meta name="claude:search" content="An interactive 3D portfolio where visitors ride a low-poly train across India, stopping at yellow station boards that each tell a chapter of a product manager's story. It opens with a short introduction card, and panels for background, work case studies, resume and contact are always one click away. Like a road-trip or railway-journey portfolio, built in three.js.">
+<meta name="description" content="Debanik Mandal: product manager and builder. Ride the train through my story, or jump straight to my background, work and resume.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--paper:#fffaf0;--ink:#16181d;--mute:#5d6068;--line:#e8e2d4;--yel:#f7c600;--blue:#1f4f8f;--acc:#1f4f8f;
+--sky1:#f6b48f;--sky2:#f9d3b5;
+--serif:"Instrument Serif",Georgia,serif;--sans:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{font:16px/1.55 var(--sans);color:var(--ink);background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 62%);overflow:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--yel);outline-offset:3px;border-radius:6px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+/* top bar */
+.bar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;gap:12px;padding:14px max(3vw,14px)}
+.logo{font:400 26px/1 var(--serif);text-decoration:none;color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;background:none;border:0;padding:6px 0}
+.nav{margin-left:auto;display:flex;gap:6px;background:rgba(255,250,240,.86);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:5px;border-radius:999px;box-shadow:0 8px 30px -12px rgba(0,0,0,.35);overflow-x:auto;max-width:100%}
+.nav button,.nav a{border:0;background:transparent;color:var(--ink);font:500 14px var(--sans);padding:0 14px;min-height:38px;border-radius:999px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.nav button:hover,.nav a:hover{background:rgba(31,79,143,.1)}
+.nav .on{background:var(--ink);color:var(--paper)}
+@media(max-width:640px){.logo{display:none}.nav{margin:0 auto}.nav button,.nav a{padding:0 11px;font-size:13.5px}}
+
+/* intro card */
+.intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(20,16,30,.18);transition:opacity .6s,visibility .6s}
+.intro.gone{opacity:0;visibility:hidden}
+.ticket{width:min(560px,100%);background:var(--paper);border-radius:18px;box-shadow:0 40px 80px -30px rgba(40,20,10,.55);position:relative;overflow:hidden}
+.t-top{background:var(--blue);color:#fff;padding:26px 26px 22px}
+.t-top h1{font:400 clamp(26px,7.2vw,48px)/1.05 var(--serif);margin:0;min-height:1.05em}
+.t-top p{margin:10px 0 0;font-size:16.5px;font-weight:600;line-height:1.4}
+.t-top p + p{margin-top:2px;font-size:15px;font-weight:400;opacity:.88}
+.t-body{padding:24px 26px 4px}
+.t-body p{margin:0 0 12px;font-size:16.5px;line-height:1.55}
+.t-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:18px 26px 24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);font:600 15px var(--sans);cursor:pointer;text-decoration:none}
+.btn.y{background:var(--yel);border-color:var(--yel);color:var(--ink)}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.g:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+kbd{font:600 11px var(--mono);border:1px solid currentColor;border-radius:5px;padding:2px 6px;opacity:.7}
+
+/* station card */
+.card{position:fixed;z-index:8;left:max(3vw,14px);bottom:96px;width:min(440px,calc(100% - 28px));background:var(--paper);border-radius:18px;padding:22px 22px 18px;box-shadow:0 30px 70px -30px rgba(0,0,0,.55);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1);max-height:calc(100% - 190px);overflow-y:auto;overscroll-behavior:contain}
+.card.hide{opacity:0;transform:translateY(24px);pointer-events:none}
+.card .k{display:flex;align-items:center;gap:8px;font:500 12.5px var(--mono);color:var(--mute)}
+.card .k b{background:var(--yel);color:var(--ink);padding:2px 8px;border-radius:5px;font-weight:600}
+.card h2{font:400 clamp(32px,4vw,42px)/1.02 var(--serif);margin:10px 0 0}
+.card .lead{font:400 21px/1.3 var(--serif);color:var(--blue);margin:8px 0 10px}
+.card p{margin:0 0 10px;font-size:15.5px}
+.card ul{list-style:none;padding:0;margin:4px 0 12px;display:grid;gap:7px}
+.card li{position:relative;padding-left:18px;font-size:14.5px}
+.card li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--yel);box-shadow:0 0 0 1.5px var(--ink)}
+.card li b{font-weight:600}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:14px;border-top:1px solid var(--line)}
+.card .acts .btn{min-height:42px;font-size:14px;padding:0 16px}
+@media(max-width:640px){.card{left:10px;right:10px;width:auto;bottom:82px;padding:18px 18px 14px;max-height:50%}.card .lead{font-size:19px}}
+
+/* route */
+.route{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:18px;display:flex;align-items:center;background:rgba(22,24,29,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border-radius:999px;padding:6px 10px;max-width:calc(100% - 20px);overflow-x:auto;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.route button{flex:none;position:relative;border:0;background:none;color:rgba(255,255,255,.72);font:500 12.5px var(--sans);padding:6px 10px 6px 24px;min-height:44px;cursor:pointer;white-space:nowrap}
+.route button::before{content:"";position:absolute;left:8px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:transparent}
+.route button.past::before{background:rgba(255,255,255,.6)}
+.route button.cur{color:#fff}
+.route button.cur::before{background:var(--yel);border-color:var(--yel);box-shadow:0 0 0 4px rgba(247,198,0,.3)}
+.route i{width:14px;height:2px;background:rgba(255,255,255,.3);flex:none}
+.hint{position:fixed;z-index:9;right:max(3vw,14px);bottom:30px;color:#fff;font:500 12.5px var(--mono);text-shadow:0 1px 8px rgba(0,0,0,.4);display:flex;gap:6px;align-items:center}
+@media(max-width:900px){.hint{display:none}}
+.navbtns{position:fixed;z-index:9;right:max(3vw,14px);top:50%;display:flex;flex-direction:column;gap:10px;transform:translateY(-50%)}
+.navbtns button{width:52px;height:52px;border-radius:50%;border:0;background:var(--yel);color:var(--ink);font:700 20px var(--sans);cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.5)}
+.navbtns button:disabled{opacity:.35;cursor:default}
+@media(max-width:640px){.navbtns{top:auto;bottom:calc(50% + 92px);right:12px;flex-direction:row}.navbtns button{width:46px;height:46px}}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:30;background:var(--paper);overflow-y:auto;overscroll-behavior:contain;transform:translateY(100%);transition:transform .5s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sh-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:12px max(5vw,16px);background:rgba(255,250,240,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.sh-top .tabs{display:flex;gap:4px;overflow-x:auto}
+.sh-top .tabs button{border:0;background:none;font:500 15px var(--sans);padding:0 14px;min-height:44px;border-radius:999px;cursor:pointer;color:var(--mute);white-space:nowrap}
+.sh-top .tabs button.on{background:var(--ink);color:var(--paper)}
+.sh-top .x{margin-left:auto;flex:none}
+.sh{max-width:1100px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px) 96px}
+.sh h2{font:400 clamp(40px,6vw,68px)/1 var(--serif);margin:0;letter-spacing:-.01em}
+.sh h3{font:400 clamp(28px,3.4vw,38px)/1.05 var(--serif);margin:56px 0 18px}
+.sh .sum{font:400 clamp(20px,2.4vw,26px)/1.35 var(--serif);color:var(--mute);max-width:46ch;margin:16px 0 0}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
+.nums div{background:var(--blue);color:#fff;border-radius:14px;padding:20px 18px}
+.nums b{display:block;font:400 clamp(36px,4.4vw,52px)/1 var(--serif)}
+.nums span{font-size:14px;opacity:.85}
+@media(max-width:760px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.job{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:6px 36px;padding:24px 0;border-top:1px solid var(--line)}
+.job:first-of-type{border-top:2px solid var(--ink)}
+.job .w{font-size:14px;color:var(--mute)}
+.job .w b{display:block;font:400 28px/1.1 var(--serif);color:var(--ink)}
+.job h4{margin:0;font:600 16.5px/1.4 var(--sans)}
+.job h4 span{font-weight:400;color:var(--mute)}
+.job ul{margin:8px 0 0;padding-left:18px}
+.job li{margin-bottom:5px}
+.job li strong{color:var(--blue)}
+@media(max-width:700px){.job{grid-template-columns:1fr}}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills span{border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;font-size:14.5px;font-weight:500}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:6px 28px;align-items:baseline;padding:22px 6px;border-top:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;width:100%;color:inherit;font:inherit}
+.row:last-child{border-bottom:1px solid var(--line)}
+.row:hover{background:#fff3c4}
+.row strong{font:400 clamp(26px,3vw,34px)/1.05 var(--serif)}
+.row p{margin:0;color:var(--mute)}
+.tag{font:500 12.5px var(--sans);padding:4px 10px;border-radius:999px;background:var(--yel);white-space:nowrap}
+@media(max-width:760px){.row{grid-template-columns:1fr}.row .tag{justify-self:start;order:-1}}
+.cs .lk{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.cs .lk .btn{min-height:42px;font-size:14px}
+.cs img.hero{margin-top:28px;border-radius:14px;border:1px solid var(--line);width:100%}
+.cs h4{font:400 30px/1.1 var(--serif);margin:44px 0 10px}
+.cs p,.cs ul{max-width:68ch}
+.cs li{margin-bottom:7px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:26px}
+.stats div{background:#fff3c4;border-radius:12px;padding:16px}
+.stats b{display:block;font:400 38px/1 var(--serif);color:var(--blue)}
+.stats span{font-size:14px;color:var(--mute)}
+.flow{list-style:none;padding:0;margin:6px 0 14px;max-width:640px;counter-reset:f}
+.flow li{position:relative;padding:11px 14px 11px 48px;border:1.5px solid var(--ink);border-radius:10px;background:#fff;margin:0 0 20px}
+.flow li::before{counter-increment:f;content:counter(f);position:absolute;left:13px;top:11px;width:23px;height:23px;border-radius:50%;background:var(--yel);border:1.5px solid var(--ink);font:700 12px/20px var(--sans);text-align:center}
+.flow li:not(:last-child)::after{content:"";position:absolute;left:24px;bottom:-21px;width:2px;height:20px;background:var(--ink)}
+.tbl{overflow-x:auto}
+.tbl table{border-collapse:collapse;width:100%;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:13px;color:var(--mute)}
+.bars{display:grid;gap:10px;max-width:560px}
+.bars div{display:grid;grid-template-columns:90px minmax(0,1fr) 44px;gap:12px;align-items:center;font-size:14px}
+.bars i{height:14px;border-radius:4px;background:var(--blue)}
+.cap{font-size:13px;color:var(--mute)}
+img.fig{border-radius:12px;border:1px solid var(--line);max-width:100%;margin-top:10px}
+.back{border:0;background:none;font:500 15px var(--sans);cursor:pointer;padding:10px 0;min-height:44px;color:var(--mute)}
+.mail{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:26px}
+.mail code{font:clamp(18px,2.4vw,24px) var(--mono);overflow-wrap:anywhere}
+.fallback{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;color:#fff;font-size:18px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A 3D train journey through Debanik's story"></canvas>
+<div class="fallback" id="fallback"><p>Your browser couldn’t start the 3D ride.<br>Everything is still here in Background and Work.</p></div>
+
+<header class="bar">
+  <button class="logo" id="home" type="button">Debanik Mandal</button>
+  <nav class="nav" aria-label="Main">
+    <button type="button" data-go="journey" class="on">Journey</button>
+    <button type="button" data-go="background">Background</button>
+    <button type="button" data-go="work">Work</button>
+    <a href="https://drive.google.com/file/d/15u6xP2z2OqGumRCTTx9FHv97WMMGUzc1/view?usp=sharing" target="_blank" rel="noopener">Resume ↗</a>
+    <button type="button" data-go="contact">Contact</button>
+  </nav>
+</header>
+
+<div class="intro" id="intro">
+  <div class="ticket" role="dialog" aria-labelledby="hi">
+    <div class="t-top">
+      <h1 id="hi">Hi! I’m Debanik</h1>
+      <p>Product Manager & Builder at PharmEasy</p>
+      <p>Previously at FamPay, Newton School and ISB</p>
+    </div>
+    <div class="t-body">
+      <p>I build consumer and AI products. Right now, I’m working on making generic medicines easier to find and trust.</p>
+      <p>Outside my day job, I'm usually experimenting with AI, exploring new ideas or building things for fun. I'm a tech optimist: I believe we're at the beginning of a remarkable shift, and I'd like to help shape what comes next.</p>
+    </div>
+    <div class="t-foot">
+      <button class="btn y" id="board" type="button">See my journey <kbd>Space</kbd></button>
+      <button class="btn g" type="button" data-go="background">Skip to background</button>
+    </div>
+  </div>
+</div>
+
+<section class="card hide" id="card" aria-live="polite"></section>
+
+<div class="navbtns" id="navbtns" hidden>
+  <button type="button" id="prev" aria-label="Previous station">←</button>
+  <button type="button" id="next" aria-label="Next station">→</button>
+</div>
+<nav class="route" id="route" aria-label="Stations" hidden></nav>
+<div class="hint" id="hint" hidden><kbd>Space</kbd> next stop <kbd>←</kbd> back</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details">
+  <div class="sh-top">
+    <div class="tabs">
+      <button type="button" data-tab="background">Background</button>
+      <button type="button" data-tab="work">Work</button>
+      <button type="button" data-tab="contact">Contact</button>
+    </div>
+    <button class="btn g x" id="closeSheet" type="button">Back to the ride ✕</button>
+  </div>
+  <div class="sh" id="sh"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================= CONTENT ================= */
+const RESUME = "https://drive.google.com/file/d/15u6xP2z2OqGumRCTTx9FHv97WMMGUzc1/view?usp=sharing";
+const EMAIL = "debanickmandal@gmail.com";
+
+const S = [
+ {id:"kolkata", en:"KOLKATA", hi:"कोलकाता", short:"Kolkata", yrs:"2001 – 2020", kick:"Where it started",
+  lead:"A tool doesn’t reach people on its own.",
+  body:"I grew up watching my mother run a school for children who had less. During COVID I helped her move it onto Google Classroom, and learnt the lesson that still shapes my work: access to technology isn’t access to opportunity. The support around a tool is what makes it work.",
+  facts:["Ramakrishna Mission Vidyalaya, <b>96.8%</b>","Grew up between Bengali, Hindi and English"], acts:[]},
+ {id:"chennai", en:"CHENNAI", hi:"चेन्नई", short:"Chennai", yrs:"2020 – 2024", kick:"Engineering, and first things built",
+  lead:"Building for people, not just for grades.",
+  body:"I studied Electronics & Computer Engineering at VIT Chennai. Outside class I kept finding problems worth fixing for real people.",
+  facts:["Founded <b>Socio</b>, a volunteering-events app used by 3 campus clubs; ran 10+ events in villages near Chennai","<b>The Bridge Project</b>: pro-bono help with 12 students for COVID-hit small businesses. One bakery chain cut opex <b>15%</b> and delivery time <b>40%</b>","Led traffic-optimisation research that cut intersection wait times <b>22%</b>"], acts:[]},
+ {id:"isb", en:"ISB", hi:"आई.एस.बी.", short:"ISB", yrs:"2022 – 2023", kick:"Research Fellow, Indian School of Business",
+  lead:"Technology can harm the people it’s meant to serve.",
+  body:"With a professor at ISB, I studied policy-violating content and undisclosed ads on YouTube Kids. It taught me to look at products from the side of the most vulnerable user.",
+  facts:["Ran an attention study with <b>15+ children</b>","Built a parental-control Chrome extension"], acts:[]},
+ {id:"fam", en:"BENGALURU", hi:"बेंगलुरु", sub:"Fam", short:"Fam", yrs:"2023 – 2024", kick:"Product Growth Intern, Fam",
+  lead:"I stumbled into product. It stuck.",
+  body:"At Fam (FamPay), a payments app for young people, I learnt the craft of growth: find the leak in the funnel, form a hypothesis, run the experiment.",
+  facts:["Cut coupon-funnel drop-offs by <b>24%</b>","Designed a platform-fee experiment, projected at $500K ARR","Research with <b>50+ users</b>"], acts:[]},
+ {id:"newton", en:"BENGALURU", hi:"बेंगलुरु", sub:"Newton School", short:"Newton", yrs:"2024 – 2026", kick:"Associate Product Manager, Newton School",
+  lead:"A fair shot at a tech job, with AI doing the heavy lifting.",
+  body:"I built AI-native interview and evaluation products for students trying to break into tech, from zero to thousands of users.",
+  facts:["Led <b>Elevate</b>, an AI interviewer, from 0 to 1: <b>10k+ interviews</b> in 2 months, rated <b>4.3/5</b>, featured in India Today","<b>Scorecard</b> feature from funnel analysis: <b>+28% DAU</b>","AI system-design playground: grading latency <b>−90%</b>","<b>Aegon</b>, an AI co-pilot used by 400+ employees"],
+  acts:[["Elevate case study","case:elevate"],["Aegon case study","case:aegon"]]},
+ {id:"pharmeasy", en:"BENGALURU", hi:"बेंगलुरु", sub:"PharmEasy", short:"PharmEasy", yrs:"2026 – now", kick:"Associate Product Manager, PharmEasy",
+  lead:"Affordable medicine, beyond the big cities.",
+  body:"Now I work on making generic medicines discoverable and trusted for families in India’s tier-2 and tier-3 cities.",
+  facts:["Generic-medicine awareness, discovery and adoption","A ratings & reviews revamp for over-the-counter products","Discreet ordering for sexual-wellness products, built around privacy and dignity"], acts:[]},
+ {id:"next", en:"NEXT STATION", hi:"अगला स्टेशन", short:"Next", sub:"Next station", yrs:"?", kick:"Where this line goes",
+  lead:"From building features to building the businesses that widen access.",
+  body:"Every stop so far closes the same gap: a product only matters when it actually reaches people. I want to keep building where trust and access are hard, and eventually back the founders who do it too. On weekends I build voice agents and AI co-pilots, and write investment theses.",
+  facts:[], acts:[["See my work","work"],["Background","background"],["Say hello","contact"]]}
+];
+
+const P = [
+ {id:"elevate", f:"Shipped · Newton School", year:"2025", title:"Elevate", line:"An AI interviewer that talks, follows up and catches shortcuts, so students practise like it’s the real thing.", img:"assets/elevate-metrics.jpg",
+  sum:"A conversational AI mock-interview product for Newton School students. I led it from 0 to 1: strategy, evaluation design and go-to-market.",
+  links:[["Live product","https://my.newtonschool.co/elevate-ai-mock-interview"],["India Today coverage","https://www.indiatoday.in/education-today/news/story/iit-roorkee-pilots-elevate-an-ai-tool-to-boost-students-interview-skills-2810356-2025-10-29"]],
+  stats:[["10k+","interviews in the first 2 months"],["4.3/5","student rating"],["IIT Roorkee","piloted it (India Today)"]],
+  s:[
+   {h:"Interviews aren’t tests", p:["A test checks whether the answer is right. An interview checks how you get there: thinking out loud, adapting to follow-ups, handling pressure, communicating. Any AI mock product has to capture that, or it’s just a quiz with a voice."]},
+   {h:"What was broken", list:["<b>No student-initiated practice.</b> AI mocks were only scheduled for evaluations.","<b>Editable transcripts.</b> 38.6% of students made significant changes to answers after responding, which never happens in a real interview.","<b>Not personalised.</b> No questions about the student’s own resume and projects.","<b>Not conversational.</b> One question at a time, no hints, no follow-ups.","<b>Code before approach.</b> Students jumped into coding without explaining their thinking.","<b>Cheating.</b> Tab-switching went unmeasured, giving a false signal of readiness."]},
+   {h:"The signal worth chasing", p:["Mock scores tracked real outcomes: average scores rose with the stipend students went on to earn."], bars:[["<10K",3.79],["10K–30K",5.20],["30K–50K",6.25]], cap:"Average AI mock score (out of 10) by internship stipend bucket."},
+   {h:"What we built", flow:["6–8 practice mocks students can take whenever they want","Real-time conversation with context from the resume and past attempts","No transcript editing: both voices appear as chat bubbles, for reference","Discuss the approach, then code, then answer follow-ups on it","Time nudges to keep the interview on its real-world clock","Actionable feedback, not just a score"]},
+   {h:"Making the unit economics work", p:["A fully real-time voice pipeline came to about ₹72 per hour-long interview; transcribing and reasoning on a text model came to roughly ₹25–35. That gap decides whether every student can get unlimited practice."]},
+   {h:"How we defined success", p:["Adoption, experience quality, learning impact and internal confidence, including at least 85% agreement between human evaluators and AI scores on a benchmark set."], img:"assets/elevate-metrics.jpg"}]},
+ {id:"emergency", f:"Side build", year:"2025", title:"AI Emergency Call Agent", line:"A multilingual voice agent that turns a panicked call into a dispatch decision, and knows when to hand off to a human.", img:"assets/emergency.jpg",
+  sum:"A voice-native triage system on Gemini 2.5 Flash Live and ElevenLabs. It classifies the emergency, scores risk and routes to the right unit in real time.",
+  links:[["GitHub","https://github.com/debanick/Emergency-Services-Agent"]],
+  stats:[["~30%","est. reduction in data-entry time"],["100%","EN ↔ Hindi switching accuracy in testing"],["4","languages: EN, HI, BN, MR"]],
+  s:[
+   {h:"The moment that shaped this", p:["Picture a dispatcher in hour ten of a shift. A caller is screaming in Marathi. They’re translating, locating, calming and typing into a legacy system at once. They don’t need a smarter tool. They need a partner."]},
+   {h:"How it works", flow:["Caller’s voice transcribed live (Gemini Live API)","Intent classified: fire, medical, crime or ambiguous","Only the questions that matter: conscious? breathing? trapped?","Risk scored: low to critical","Dispatch suggested: ambulance, fire, police or combined","Low confidence? Escalate to a human","Calm multilingual voice reply (ElevenLabs)"]},
+   {h:"The decisions that matter", list:["<b>No static scripts.</b> Context carries across every turn.","<b>Confidence-aware escalation.</b> When unsure, it hands off instead of guessing.","<b>Multilingual from day one.</b> In India, language parity is a life-safety feature.","<b>Guardrails over cleverness.</b> A confident wrong answer in a crisis is worse than a humble escalation."]}]},
+ {id:"aegon", f:"Shipped · Newton School", year:"2026", title:"Aegon", line:"An AI co-pilot inside the admin panel: say what you want instead of filling dozens of fields.", img:"assets/aegon.jpg",
+  sum:"A conversational AI layer built into Newton School’s internal LMS admin system, used by 400+ employees.",
+  links:[], stats:[["400+","employees using it"],["~70%","est. less time to create a question"],["Day one","new admins contribute without training"]],
+  s:[
+   {h:"The unglamorous problem", p:["Every coding question meant 15–20 minutes on a form full of parameters admins had to remember. One misconfiguration broke the question for every student. So: what if you didn’t have to fill out the form at all?"]},
+   {h:"How it works", flow:["Admin types or says what they want","Gemini Flash maps intent to specific fields","Only changed fields are updated","A preview of the diff before anything commits","Saved and logged: actor, action, payload, time"]},
+   {h:"What makes it different", list:["<b>Incremental, not generative.</b> It edits only the delta.","<b>Session-aware.</b> “Make that 30 points instead” three messages later just works.","<b>Visible AI.</b> Changed fields glow, so admins always know what happened.","<b>Accountable.</b> Every action is audited like a human admin’s."]}]},
+ {id:"nudge", f:"Side build", year:"2026", title:"Nudge", line:"Turns funnel drop-off data into personalised re-engagement sequences: why each user stopped, and what to say.", img:"assets/nudge.jpg",
+  sum:"Comms orchestration for product funnels. It infers friction per user and drafts an intervention playbook for a PM to approve.",
+  links:[["GitHub","https://github.com/debanick/Nudge"]], stats:[],
+  s:[
+   {h:"The gap", p:["Every team knows its drop-off rates. Almost none act on them well: one generic message, sent to everyone at that step, weeks later."]},
+   {h:"Reading why someone stopped", table:[["Drop-off pattern","Inferred friction","Angle"],["Dropped immediately","Confusion","Simplify and clarify"],["Spent time, then left","Hesitation","Reassurance, social proof"],["Returned, dropped again","Trust","Transparency and control"],["Late night, on mobile","Time pressure","Easy resumption"],["Repeated short sessions","Effort avoidance","Reduce perceived lift"]]},
+   {h:"A sequence, not a blast", flow:["T+20 min: gentle, addresses the friction, deep-links back","T+24 hrs: a different angle","T+72 hrs: final nudge with a human option"]}]},
+ {id:"ai-education", f:"Investment thesis", year:"2025", title:"AI × Education is the next $50B category", line:"Why AI makes personalised learning economically viable for the first time, and how I’d pick winners.", img:"",
+  sum:"An investment memo written after two years building AI products in edtech.",
+  links:[], stats:[["31.2%","projected market CAGR, 2025–30 (Grand View Research)"],["$5.88B","AI-in-education market, 2024 (Grand View Research)"],["~$75B","my conservative TAM estimate by 2030"]],
+  s:[
+   {h:"Why now", p:["The 2020–22 wave failed on three fronts: content-first, scale-first and distribution-first. The funding drought that followed cleared out tourist capital and left room for AI-native approaches."]},
+   {h:"Three models that can win", list:["<b>AI-native B2C tutoring:</b> $10–30 a month. High growth, high commoditisation risk.","<b>B2B AI infrastructure for schools:</b> $2–8 per student per month. Predictable and sticky.","<b>AI creator tools for educators:</b> network effects as teachers create and share."]},
+   {h:"How I’d pick winners", list:["<b>Defensibility beyond the model:</b> proprietary learning data and curriculum integration.","<b>Founder-market fit:</b> former teachers with technical co-founders.","<b>GTM:</b> organic B2C growth, or real relationships with curriculum heads.","<b>Unit economics:</b> LTV/CAC above 3×, payback under 12 months."]},
+   {h:"Where India fits", p:["The biggest untapped opportunity is vernacular AI tutoring in tier-2 and tier-3 cities."]}]},
+ {id:"healthcare-agent", f:"Product concept", year:"2025", title:"AI Healthcare Agent", line:"An assistant across the care journey: patients book and prepare, doctors walk in with a clean summary.", img:"",
+  sum:"A product case study for an AI assistant that handles the administrative layer of care.",
+  links:[["Product deck (PDF)","assets/docs/healthcare-agent-deck.pdf"]], stats:[],
+  s:[{h:"The problem is coordination", p:["Missed appointments cost the US healthcare system about $150 billion a year, and doctors spend over 15 minutes reading notes before each patient. The problem isn’t awareness; it’s coordination, and AI can genuinely fix that, without replacing clinical judgement."]}]},
+ {id:"healthysure", f:"Teardown", year:"2024", title:"Healthysure teardown", line:"A product teardown of an employee health-benefits platform.", img:"",
+  sum:"A teardown of the employee health-benefits platform Healthysure.", links:[["Read the teardown (PDF)","assets/docs/healthysure-teardown.pdf"]], stats:[], s:[]}
+];
+
+const J = [
+ {co:"PharmEasy", role:"Associate Product Manager", when:"Jul 2026 – now", where:"Bengaluru", pts:["Generic medicines for tier-2 and tier-3 cities: awareness, discovery, trust and adoption","Ratings & reviews revamp for OTC products","Discreet ordering for sexual-wellness products"]},
+ {co:"Newton School", role:"Associate Product Manager", when:"Jan 2024 – Jul 2026", where:"Bengaluru", pts:["Led <strong>Elevate</strong> from 0 to 1: <strong>10k+ interviews</strong> in 2 months, <strong>4.3/5</strong>, featured in India Today","<strong>Scorecard</strong> from funnel analysis: <strong>+28% DAU</strong>","Scaled <strong>Athena</strong> assessments to <strong>2,000+ concurrent users</strong> with OS-level proctoring","AI system-design playground: grading latency <strong>−90%</strong>, cohort performance <strong>+30%</strong>","Shipped <strong>Aegon</strong>, an AI co-pilot used by 400+ employees"]},
+ {co:"Fam", role:"Product Growth Intern", when:"Jul 2023 – Jan 2024", where:"FamPay", pts:["Coupon-funnel drop-offs <strong>−24%</strong>","Platform-fee experiment, projected at $500K ARR","Research with 50+ users"]},
+ {co:"ISB", role:"Research Fellow", when:"May 2022 – Jan 2023", where:"Indian School of Business", pts:["Policy-violating content and undisclosed ads on YouTube Kids","Attention study with 15+ children; parental-control Chrome extension"]}
+];
+
+/* ================= HELPERS ================= */
+const $ = s => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const lerp = (a,b,t) => a + (b-a)*t;
+const ease = t => t<.5 ? 4*t*t*t : 1 - ((-2*t+2)**3)/2;
+
+/* ================= SHEETS ================= */
+const sheet = $("#sheet"), sh = $("#sh");
+const caseHTML = p => `
+  <button class="back" type="button" data-tab="work">← All work</button>
+  <div class="cs">
+  <span class="tag">${p.f} · ${p.year}</span>
+  <h2 style="margin-top:14px">${p.title}</h2>
+  <p class="sum">${p.sum}</p>
+  ${p.links.length ? `<div class="lk">${p.links.map(([t,u]) => `<a class="btn ${u.startsWith("assets") ? "" : "g"}" href="${u}" target="_blank" rel="noopener">${t} ↗</a>`).join("")}</div>` : ""}
+  ${p.stats.length ? `<div class="stats">${p.stats.map(([n,l]) => `<div><b>${n}</b><span>${l}</span></div>`).join("")}</div>` : ""}
+  ${p.img && p.id !== "elevate" ? `<img class="hero" src="${p.img}" alt="Screenshot of ${p.title}">` : ""}
+  ${p.s.map(s => `<h4>${s.h}</h4>
+    ${(s.p||[]).map(t => `<p>${t}</p>`).join("")}
+    ${s.list ? `<ul>${s.list.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
+    ${s.flow ? `<ol class="flow">${s.flow.map(t => `<li>${t}</li>`).join("")}</ol>` : ""}
+    ${s.bars ? `<div class="bars">${s.bars.map(([l,v]) => `<div><span>${l}</span><i style="width:${v*10}%"></i><b>${v.toFixed(2)}</b></div>`).join("")}</div><p class="cap">${s.cap}</p>` : ""}
+    ${s.table ? `<div class="tbl"><table><thead><tr>${s.table[0].map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${s.table.slice(1).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
+    ${s.img ? `<img class="fig" src="${s.img}" alt="Success metrics for ${p.title}" loading="lazy">` : ""}`).join("")}
+  ${!p.s.length ? `<p style="margin-top:28px">The full teardown is in the PDF above.</p>` : ""}
+  </div>`;
+
+const VIEWS = {
+ background: () => `
+  <h2>Debanik Mandal</h2>
+  <p class="sum">Product manager and builder, working on consumer and AI products in health, edtech and fintech. Based in Bengaluru, from Kolkata.</p>
+  <div class="mail"><a class="btn y" href="${RESUME}" target="_blank" rel="noopener">Open resume ↗</a><button class="btn g" type="button" data-tab="contact">Contact</button></div>
+  <div class="nums">
+    <div><b>10k+</b><span>AI interviews in Elevate’s first 2 months</span></div>
+    <div><b>4.3/5</b><span>Elevate student rating</span></div>
+    <div><b>+28%</b><span>DAU from Scorecard</span></div>
+    <div><b>−90%</b><span>grading latency, AI playground</span></div>
+  </div>
+  <h3>Experience</h3>
+  ${J.map(j => `<div class="job"><div class="w"><b>${j.co}</b>${j.when}</div><div><h4>${j.role} <span>· ${j.where}</span></h4><ul>${j.pts.map(x => `<li>${x}</li>`).join("")}</ul></div></div>`).join("")}
+  <h3>Education</h3>
+  <div class="job"><div class="w"><b>VIT Chennai</b>2020 – 2024</div><div><h4>B.Tech, Electronics &amp; Computer Engineering</h4><ul><li>Founded Socio, a volunteering-events app used by 3 campus clubs; 10+ events in villages near Chennai</li><li>The Bridge Project: pro-bono help for COVID-hit small businesses (a bakery chain cut opex 15%, delivery time 40%)</li></ul></div></div>
+  <div class="job"><div class="w"><b>Ramakrishna Mission Vidyalaya</b>2012 – 2020</div><div><h4>School, Kolkata <span>· 96.8%</span></h4></div></div>
+  <h3>What I’m good at</h3>
+  <div class="pills"><span>0 → 1 AI products</span><span>LLM evaluation design</span><span>Voice &amp; agent UX</span><span>Funnels &amp; experimentation</span><span>Go-to-market</span><span>Unit economics</span><span>Market theses</span></div>
+  <h3>About me</h3>
+  <p style="max-width:66ch">I care more about clarity than cleverness, in products and in how I work. I like being close to the details: close enough to have a useful opinion in an engineering discussion, or to catch something that feels off before it ships. I’m drawn to products where the experience has to earn trust: money, learning, health, and high-stakes moments.</p>
+  <p style="max-width:66ch">Languages: English, Bengali, Hindi.</p>`,
+ work: () => `
+  <h2>Work</h2>
+  <p class="sum">Products I shipped, things I build on weekends, and the theses I write to sharpen how I pick problems.</p>
+  <div style="margin-top:36px">${P.map(p => `<button class="row" type="button" data-case="${p.id}"><strong>${p.title}</strong><p>${p.line}</p><span class="tag">${p.f} · ${p.year}</span></button>`).join("")}</div>`,
+ contact: () => `
+  <h2>Let’s talk.</h2>
+  <p class="sum">Product roles, venture conversations, or a problem you can’t stop thinking about. I reply to everything.</p>
+  <div class="mail"><code>${EMAIL}</code><button class="btn" type="button" id="copy">Copy email</button><a class="btn g" href="mailto:${EMAIL}">Open mail app</a></div>
+  <div class="mail"><a class="btn g" href="https://www.linkedin.com/in/debanik-mandal/" target="_blank" rel="noopener">LinkedIn ↗</a><a class="btn g" href="https://github.com/debanick" target="_blank" rel="noopener">GitHub ↗</a><a class="btn g" href="https://x.com/debanik17" target="_blank" rel="noopener">X ↗</a><a class="btn g" href="${RESUME}" target="_blank" rel="noopener">Resume ↗</a></div>`
+};
+
+let sheetOpen = false;
+function openSheet(tab, caseId){
+  const p = caseId && P.find(x => x.id === caseId);
+  sh.innerHTML = p ? caseHTML(p) : VIEWS[tab]();
+  document.querySelectorAll(".sh-top [data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === (p ? "work" : tab)));
+  document.querySelectorAll(".nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === (p ? "work" : tab)));
+  sheet.classList.add("open"); sheet.scrollTop = 0; sheetOpen = true;
+  const h = "#" + (p ? p.id : tab);
+  if (location.hash !== h) history.replaceState(null, "", h);
+  setTimeout(() => $("#closeSheet").focus(), 60);
+}
+function closeSheet(){
+  sheet.classList.remove("open"); sheetOpen = false;
+  document.querySelectorAll(".nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === "journey"));
+  history.replaceState(null, "", location.pathname + location.search);
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab],[data-case],[data-go],#copy");
+  if (!t) return;
+  if (t.id === "copy") { navigator.clipboard.writeText(EMAIL).then(() => t.textContent = "Copied ✓", () => t.textContent = "Select it above"); setTimeout(() => t.textContent = "Copy email", 2000); return; }
+  if (t.dataset.case) return openSheet("work", t.dataset.case);
+  if (t.dataset.tab) return openSheet(t.dataset.tab);
+  const g = t.dataset.go;
+  if (g === "journey") { closeSheet(); if (!boarded) board(); return; }
+  if (g.startsWith("case:")) return openSheet("work", g.slice(5));
+  openSheet(g);
+});
+$("#closeSheet").addEventListener("click", () => { closeSheet(); if (!boarded) board(); });
+$("#home").addEventListener("click", () => { closeSheet(); if (boarded) go(0); });
+
+/* ================= GREETING TYPEWRITER ================= */
+const hiEl = $("#hi"), hiTxt = hiEl.textContent;
+let typed = false, tt;
+function finishType(){ if (typed) return; typed = true; clearTimeout(tt); hiEl.textContent = hiTxt; }
+if (reduce) typed = true;
+else {
+  hiEl.textContent = "";
+  let ci = 0;
+  const step = () => {
+    if (typed) return;
+    hiEl.textContent = hiTxt.slice(0, ++ci);
+    if (ci >= hiTxt.length) { typed = true; return; }
+    tt = setTimeout(step, 50);
+  };
+  tt = setTimeout(step, 400);
+}
+
+/* ================= STATION CARD + ROUTE ================= */
+const card = $("#card"), route = $("#route");
+route.innerHTML = S.map((s,i) => `${i ? "<i></i>" : ""}<button type="button" data-st="${i}">${s.short}</button>`).join("");
+route.addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (b) go(+b.dataset.st); });
+function showCard(i){
+  const s = S[i];
+  card.innerHTML = `
+    <div class="k"><b>Stop ${i+1} of ${S.length}</b><span>${s.yrs}</span></div>
+    <h2>${s.sub ? s.sub : s.short}</h2>
+    <div class="k" style="margin-top:4px">${s.kick}</div>
+    <p class="lead">${s.lead}</p>
+    <p>${s.body}</p>
+    ${s.facts.length ? `<ul>${s.facts.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}
+    <div class="acts">
+      ${s.acts.map(([t,g],k) => `<button class="btn ${k ? "g" : "y"}" type="button" data-go="${g}">${t}</button>`).join("")}
+      ${i < S.length-1 ? `<button class="btn ${s.acts.length ? "g" : "y"}" type="button" data-next>Next stop: ${S[i+1].sub || S[i+1].short} →</button>` : ""}
+    </div>`;
+  card.classList.remove("hide");
+  card.scrollTop = 0;
+  route.querySelectorAll("[data-st]").forEach(b => { const k = +b.dataset.st; b.classList.toggle("cur", k === i); b.classList.toggle("past", k < i); });
+  $("#prev").disabled = i === 0; $("#next").disabled = i === S.length-1;
+}
+card.addEventListener("click", e => { if (e.target.closest("[data-next]")) go(cur + 1); });
+
+/* ================= 3D WORLD ================= */
+const SP = 150;                      // distance between stations
+const stZ = i => -i * SP;
+const PAL = [ // sky top, sky bottom / fog, ground, sun colour, sun intensity, night 0..1
+ ["#f2a98a","#fbd9bd","#a9ad6c","#ffd2a8",1.0,0],   // Kolkata dawn
+ ["#7cc8f0","#d9f1f8","#c8b27c","#fff4dc",1.25,0],  // Chennai bright
+ ["#80b6ea","#d3e6f5","#93b360","#ffffff",1.15,0],  // ISB noon
+ ["#9fc2e6","#f1dfbb","#9fb05d","#fff0d2",1.1,0],   // Fam afternoon
+ ["#f29b5a","#f8cf93","#88974c","#ffc58a",1.0,.1],  // Newton golden hour
+ ["#5e5592","#d28ea0","#5d6a49","#ff9e8a",.65,.55], // PharmEasy dusk
+ ["#0d1838","#2b3768","#26303d","#a9b8ff",.35,1]    // Next: night
+];
+const C = h => new THREE.Color(h);
+
+let renderer, scene, camera, hemi, sun, train, wheels = [], windowsMat, stars, lampMats = [];
+let ok = true;
+try {
+  renderer = new THREE.WebGLRenderer({canvas: $("#c"), antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+} catch (err) { ok = false; }
+
+if (!ok || !window.THREE) {
+  $("#c").style.display = "none"; $("#fallback").style.display = "grid";
+}
+
+const M = (c, o={}) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .95, metalness: 0, flatShading: true}, o));
+const box = (w,h,d,mat,x=0,y=0,z=0,parent) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); (parent||scene).add(m); return m; };
+
+function boardTexture(s){
+  const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 420;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#f7c600"; g.fillRect(0,0,1024,420);
+  g.lineWidth = 16; g.strokeStyle = "#111"; g.strokeRect(14,14,996,392);
+  g.fillStyle = "#111"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.font = "700 92px 'Noto Sans Devanagari', sans-serif"; g.fillText(s.hi, 512, 118);
+  const en = s.en; let fs = 150; g.font = `800 ${fs}px Inter, Arial, sans-serif`;
+  while (g.measureText(en).width > 900) { fs -= 6; g.font = `800 ${fs}px Inter, Arial, sans-serif`; }
+  g.fillText(en, 512, s.sub ? 250 : 270);
+  if (s.sub) { g.font = "600 52px Inter, Arial, sans-serif"; g.fillText(s.sub.toUpperCase() + "  ·  " + s.yrs, 512, 352); }
+  const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+  return t;
+}
+
+function tree(x,z,s=1,kind=0){
+  const g = new THREE.Group();
+  box(.5*s, 2.4*s, .5*s, M("#6b4a2e"), 0, 1.2*s, 0, g);
+  const leaf = M(kind ? "#4f7f3a" : "#5e8f3e");
+  const c = new THREE.Mesh(kind ? new THREE.IcosahedronGeometry(2.1*s, 0) : new THREE.ConeGeometry(2*s, 4.6*s, 6), leaf);
+  c.position.y = kind ? 3.6*s : 4.2*s; g.add(c);
+  g.position.set(x, 0, z); g.rotation.y = Math.random()*6; scene.add(g); return g;
+}
+function palm(x,z,s=1){
+  const g = new THREE.Group();
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.35*s,7*s,6), M("#8a6a45")); tr.position.y = 3.5*s; tr.rotation.z = .12; g.add(tr);
+  for (let k=0;k<6;k++){ const l = new THREE.Mesh(new THREE.ConeGeometry(.5*s, 4.4*s, 4), M("#3f8a46")); l.position.set(.4*s,7*s,0); l.rotation.set(0, k*Math.PI/3, 1.9); const p = new THREE.Group(); p.add(l); p.rotation.y = k*Math.PI/3; p.position.y = 0; g.add(p); }
+  g.position.set(x,0,z); scene.add(g);
+}
+function building(x,z,w,h,d,col,accent){
+  const g = new THREE.Group();
+  box(w,h,d,M(col),0,h/2,0,g);
+  box(w+.4,.5,d+.4,M("#5b5148"),0,h+.25,0,g);
+  const rowsN = Math.max(1, Math.floor(h/3)), colsN = Math.max(1, Math.floor(w/2.6));
+  const wm = new THREE.MeshStandardMaterial({color:"#3b4660", emissive:"#ffcf7a", emissiveIntensity:0, roughness:.6});
+  lampMats.push(wm);
+  for (let r=0;r<rowsN;r++) for (let c=0;c<colsN;c++) box(1.1,1.3,.2,wm,(c-(colsN-1)/2)*2.4,1.9+r*3,d/2+.06,g);
+  if (accent) box(w*.6,1.4,.3,M(accent,{emissive:accent,emissiveIntensity:.35}),0,h-1.4,d/2+.2,g);
+  g.position.set(x,0,z); g.rotation.y = (x>0? -1:1)*0.15; scene.add(g); return g;
+}
+
+function build(){
+  scene = new THREE.Scene();
+  scene.fog = new THREE.Fog(C(PAL[0][1]), 90, 330);
+  camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, .5, 900);
+  hemi = new THREE.HemisphereLight(C(PAL[0][0]), C(PAL[0][2]), .9); scene.add(hemi);
+  sun = new THREE.DirectionalLight(C(PAL[0][3]), 1); sun.position.set(60, 80, 40); scene.add(sun);
+
+  const L = S.length * SP + 260;
+  // ground
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, L, 1, 1), M(PAL[0][2]));
+  ground.rotation.x = -Math.PI/2; ground.position.set(0, 0, -L/2 + 140); scene.add(ground); scene.userData.ground = ground;
+  // ballast + rails + sleepers
+  box(5.2,.35,L,M("#8b8072"),0,.17,-L/2+140);
+  const railM = M("#9aa1ab",{metalness:.6,roughness:.4});
+  box(.25,.3,L,railM,-1.1,.5,-L/2+140); box(.25,.3,L,railM,1.1,.5,-L/2+140);
+  const slN = Math.floor(L/1.6), sl = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4,.18,.55), M("#5a4636"), slN);
+  const d = new THREE.Object3D();
+  for (let i=0;i<slN;i++){ d.position.set(0,.38,140 - i*1.6); d.updateMatrix(); sl.setMatrixAt(i,d.matrix); }
+  scene.add(sl);
+  // overhead electric poles
+  const poleM = M("#6d747d",{metalness:.4});
+  for (let z=120; z>-L+140; z-=24){ box(.35,8,.35,poleM,-4.2,4,z); box(4.6,.25,.25,poleM,-2.2,7.6,z); }
+  box(.06,.06,L,M("#333"),0,7.3,-L/2+140);
+
+  // scenery: trees + hills
+  const rnd = (a,b) => a + Math.random()*(b-a);
+  for (let i=0;i<260;i++){
+    const z = rnd(-L+160, 120), side = Math.random()<.5?-1:1, x = side*rnd(16,150);
+    const near = S.some((_,k) => Math.abs(z - stZ(k)) < 40) && Math.abs(x) < 45;
+    if (near) continue;
+    tree(x, z, rnd(.8,1.6), Math.random()<.5?1:0);
+  }
+  for (let i=0;i<34;i++){
+    const h = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(30,70),1), M("#7e9b67"));
+    h.scale.y = rnd(.35,.6); h.position.set((Math.random()<.5?-1:1)*rnd(180,320), 0, rnd(-L+100, 60)); scene.add(h);
+    (scene.userData.hills = scene.userData.hills || []).push(h);
+  }
+  // clouds
+  const cloudM = M("#ffffff",{emissive:"#ffffff",emissiveIntensity:.15});
+  scene.userData.clouds = [];
+  for (let i=0;i<26;i++){
+    const g = new THREE.Group();
+    for (let k=0;k<4;k++){ const s = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(4,8),0), cloudM); s.position.set(k*5-7, rnd(-1,2), rnd(-2,2)); g.add(s); }
+    g.position.set(rnd(-220,220), rnd(48,80), rnd(-L+100,80)); scene.add(g); scene.userData.clouds.push(g);
+  }
+  // stars
+  const sg = new THREE.BufferGeometry(), sp = [];
+  for (let i=0;i<900;i++){ const a = Math.random()*Math.PI*2, r = rnd(400,600), y = rnd(60,300); sp.push(Math.cos(a)*r, y, Math.sin(a)*r); }
+  sg.setAttribute("position", new THREE.Float32BufferAttribute(sp,3));
+  stars = new THREE.Points(sg, new THREE.PointsMaterial({color:"#ffffff", size:1.6, sizeAttenuation:false, transparent:true, opacity:0, fog:false}));
+  scene.add(stars);
+
+  // stations
+  S.forEach((s,i) => {
+    const z = stZ(i);
+    box(8,1.1,46,M("#cbbfa9"),7.2,.55,z);               // platform
+    box(8,.12,46,M("#e9dcc0"),7.2,1.16,z);
+    box(.3,.16,46,M("#f7c600"),3.4,1.2,z);              // yellow edge line
+    // shelter
+    for (const dz of [-12,-4,4]) box(.3,5,.3,M("#5b6470"),9.5,3.6,z+dz);
+    box(4,.35,20,M("#b23a2b"),9,6.2,z-4);
+    // board
+    const bg = new THREE.Group();
+    box(.25,6.2,.25,M("#222"),-3,3.1,0,bg); box(.25,6.2,.25,M("#222"),3,3.1,0,bg);
+    const brd = new THREE.Mesh(new THREE.PlaneGeometry(7.4,3.05), new THREE.MeshBasicMaterial({map:boardTexture(s), toneMapped:false}));
+    brd.position.set(0,5.4,.16); bg.add(brd);
+    box(7.6,3.25,.25,M("#111"),0,5.4,0,bg);
+    bg.position.set(8.5,1.1,z+9); bg.rotation.y = .55; scene.add(bg);
+    // lamp posts
+    for (const dz of [-18,16]) { box(.2,6,.2,M("#444"),5,4,z+dz); const lm = new THREE.MeshStandardMaterial({color:"#fff7d6",emissive:"#ffe7a0",emissiveIntensity:0}); lampMats.push(lm); box(.9,.35,.6,lm,5,7,z+dz); }
+    props(i, z);
+  });
+  // buffer stop at the end
+  const endZ = stZ(S.length-1) - 40;
+  box(4,1.6,1,M("#b23a2b"),0,1.2,endZ); box(4,.4,1.2,M("#f7c600"),0,2.1,endZ);
+  const sig = M("#2bff88",{emissive:"#2bff88",emissiveIntensity:1.2});
+  box(.3,7,.3,M("#333"),-3.4,3.5,stZ(S.length-1)-20); box(1,1,.5,M("#222"),-3.4,7,stZ(S.length-1)-20);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.32,10,10), sig); bulb.position.set(-3.4,7,stZ(S.length-1)-19.7); scene.add(bulb);
+  // moon
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(9,20,20), new THREE.MeshBasicMaterial({color:"#fff6dc", fog:false, transparent:true, opacity:0}));
+  moon.position.set(-90,90,stZ(S.length-1)-260); scene.add(moon); scene.userData.moon = moon;
+
+  train = makeTrain(); scene.add(train);
+}
+
+function props(i, z){
+  const L = -1; // far side of the track (behind the train from the camera)
+  if (i === 0){ // Kolkata: mother's school, yellow taxi, a big banyan
+    const sc = building(-22, z-2, 16, 7, 9, "#efe2c4");
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(11.5, 4, 4), M("#b4472f")); roof.rotation.y = Math.PI/4; roof.scale.set(1,1,.62); roof.position.set(-22, 9.1, z-2); scene.add(roof);
+    tree(-36, z+8, 2.4, 1); tree(-10, z-16, 1.4, 1);
+    const taxi = new THREE.Group();
+    box(4.4,1.2,2.1,M("#f2c200"),0,1.1,0,taxi); box(2.4,1,1.9,M("#f2c200"),-.2,2.2,0,taxi); box(2.3,.8,2,M("#2a3a4a"),-.2,2.2,0,taxi);
+    for (const [a,b] of [[-1.4,1.05],[1.4,1.05],[-1.4,-1.05],[1.4,-1.05]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.3,10), M("#222")); w.rotation.x = Math.PI/2; w.position.set(a,.45,b); taxi.add(w); }
+    taxi.position.set(16, 0, z-6); taxi.rotation.y = 1.2; scene.add(taxi);
+  }
+  if (i === 1){ // Chennai: palms + campus
+    building(-26, z-4, 22, 12, 10, "#e6d2b0", "#c0392b");
+    building(-46, z+12, 12, 18, 10, "#d9c7a7");
+    for (let k=0;k<7;k++) palm(-10 - (k%3)*5, z - 20 + k*6, 1 + (k%2)*.3);
+    palm(18, z-20, 1.2); palm(22, z+14, 1);
+  }
+  if (i === 2){ // ISB: red-brick campus with a dome
+    building(-26, z, 26, 10, 12, "#a85a3c");
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 12, 8, 0, Math.PI*2, 0, Math.PI/2), M("#e8e0cf")); dome.position.set(-26, 10.5, z); scene.add(dome);
+    building(-50, z-14, 14, 8, 10, "#b8694a");
+    tree(-12, z+14, 1.3, 1); tree(16, z-18, 1.4, 0);
+  }
+  if (i >= 3 && i <= 5){ // Bengaluru: city grows taller each stop
+    const acc = ["#f39c12","#2ec4b6","#10b981"][i-3];
+    const hBase = [10,14,18][i-3];
+    building(-30, z-10, 12, hBase+6, 10, "#cfd6dd", acc);
+    building(-48, z+6, 10, hBase+14, 10, "#b8c2cc");
+    building(-62, z-18, 14, hBase+2, 12, "#d8dde2");
+    building(-36, z-32, 9, hBase-2, 9, "#c4ccd4");
+    building(24, z-24, 10, hBase+4, 10, "#cdd3d9");
+    tree(-12, z+16, 1.2, 1); tree(-14, z-18, 1.1, 1);
+    if (i === 5){ // a lit pharmacy cross
+      const cm = M("#10b981",{emissive:"#10b981",emissiveIntensity:.9});
+      box(1.2,4,.5,cm,-30,hBase+9.5,z-4.3); box(4,1.2,.5,cm,-30,hBase+9.5,z-4.3);
+    }
+  }
+}
+
+function makeTrain(){
+  const g = new THREE.Group();
+  const blue = M("#1f4f8f"), cream = M("#f1e3c0"), dark = M("#22262d"), red = M("#b8342b");
+  windowsMat = new THREE.MeshStandardMaterial({color:"#2a3a52", emissive:"#ffd98a", emissiveIntensity:.05, roughness:.4});
+  const carL = 15, gap = 1.2;
+  const mk = (off, isEng) => {
+    const c = new THREE.Group();
+    const body = isEng ? red : blue;
+    box(3.3, 3.2, carL, body, 0, 2.9, 0, c);
+    box(3.5, .45, carL+.2, isEng ? cream : dark, 0, 4.7, 0, c);
+    box(3.36, .38, carL, cream, 0, 3.4, 0, c);
+    box(2.8, .7, carL-2, dark, 0, 1.05, 0, c);
+    if (!isEng) for (let k=0;k<5;k++) for (const sx of [-1,1]) box(.08, .9, 1.5, windowsMat, sx*1.66, 3.05, -5.6 + k*2.8, c);
+    else {
+      for (const sx of [-1,1]) box(.08,.9,2.2,windowsMat,sx*1.66,3.6,-5.2,c);
+      box(3.0,1.1,.1,windowsMat,0,3.7,-carL/2-.02,c);
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(.32,10,10), new THREE.MeshBasicMaterial({color:"#fff3c4"})); hl.position.set(0,4.55,-carL/2-.05); c.add(hl);
+      box(3.4,.5,.3,M("#f7c600"),0,1.7,-carL/2-.1,c);
+      box(.12,1.2,.12,dark,0,5.4,2,c); box(2.2,.12,.12,dark,0,6,2,c);
+    }
+    for (const wz of [-carL/2+2.2, -carL/2+3.6, carL/2-3.6, carL/2-2.2]) for (const sx of [-1.05,1.05]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.3,12), M("#2b2b2b",{metalness:.5})); w.rotation.z = Math.PI/2; w.position.set(sx, .95, wz); c.add(w); wheels.push(w);
+    }
+    c.position.z = off; g.add(c);
+  };
+  mk(0, true); mk(carL+gap, false); mk(2*(carL+gap), false);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(5, 3*(carL+gap)), new THREE.MeshBasicMaterial({color:"#000", transparent:true, opacity:.18}));
+  sh.rotation.x = -Math.PI/2; sh.position.set(0,.4,carL+gap); g.add(sh);
+  return g;
+}
+
+/* ================= MOTION ================= */
+let cur = 0, from = 0, to = 0, t0 = 0, dur = 1, moving = false, boarded = false;
+let trainZ = stZ(0) + 6, palF = 0;
+let camP, camL;
+function setPal(f){
+  const i = Math.min(PAL.length-2, Math.floor(f)), k = Math.min(1, f - i), a = PAL[i], b = PAL[i+1];
+  const mix = (x,y) => C(x).lerp(C(y), k);
+  const top = mix(a[0],b[0]), bot = mix(a[1],b[1]);
+  document.body.style.setProperty("--sky1", "#" + top.getHexString());
+  document.body.style.setProperty("--sky2", "#" + bot.getHexString());
+  if (!scene) return;
+  scene.fog.color.copy(bot);
+  hemi.color.copy(top); hemi.groundColor.copy(mix(a[2],b[2]));
+  scene.userData.ground.material.color.copy(mix(a[2],b[2]));
+  sun.color.copy(mix(a[3],b[3])); sun.intensity = lerp(a[4],b[4],k);
+  const night = lerp(a[5],b[5],k);
+  hemi.intensity = lerp(.95,.45,night);
+  windowsMat.emissiveIntensity = .05 + night*1.4;
+  lampMats.forEach(m => m.emissiveIntensity = night*1.3);
+  stars.material.opacity = Math.max(0, night - .3) * 1.3;
+  scene.userData.moon.material.opacity = Math.max(0, night - .4) * 1.6;
+  scene.userData.hills.forEach(h => h.material.color.copy(mix(a[2],b[2])).offsetHSL(0,0,.05));
+}
+function camFor(z, moving){
+  const narrow = innerWidth/innerHeight < .9;
+  const o = moving ? (narrow ? [30,16,44] : [22,11,34]) : (narrow ? [22,10,34] : [24,9,30]);
+  const look = moving ? [0,2.5,z-14] : [narrow ? 7 : 1, narrow ? -3.5 : 3.6, narrow ? z+5 : z-2];
+  if (!moving && innerWidth > 900) { o[0] += -2; look[0] -= 6; }
+  return [new THREE.Vector3(o[0], o[1], z+o[2]), new THREE.Vector3(...look)];
+}
+function go(i){
+  if (!boarded || i < 0 || i >= S.length || (i === cur && !moving)) return;
+  from = trainZ; to = stZ(i) + 6; t0 = performance.now();
+  const hops = Math.abs(i - cur) || 1;
+  dur = reduce ? 1 : Math.min(7000, 3200 + (hops-1)*900);
+  card.classList.add("hide"); moving = true;
+  const fromPal = palF, toPal = i;
+  go.pal = [fromPal, toPal]; cur = i;
+  route.querySelectorAll("[data-st]").forEach(b => { const k = +b.dataset.st; b.classList.toggle("cur", k === i); b.classList.toggle("past", k < i); });
+}
+function board(){
+  if (boarded) return;
+  boarded = true; finishType();
+  $("#intro").classList.add("gone");
+  route.hidden = false; $("#navbtns").hidden = false; $("#hint").hidden = false;
+  setTimeout(() => { if (!moving && cur === 0) showCard(0); }, reduce ? 0 : 900);
+}
+$("#board").addEventListener("click", board);
+$("#prev").addEventListener("click", () => go(cur-1));
+$("#next").addEventListener("click", () => go(cur+1));
+
+addEventListener("keydown", e => {
+  if (e.key === "Escape" && sheetOpen) { closeSheet(); return; }
+  if (sheetOpen || e.target.closest?.("input,textarea")) return;
+  if (!boarded && (e.key === " " || e.key === "Enter")) { e.preventDefault(); board(); return; }
+  if (!boarded) return;
+  if (e.key === " " || e.key === "ArrowRight" || e.key === "ArrowDown") { if (e.target.tagName === "BUTTON" && e.key === " ") return; e.preventDefault(); go(cur+1); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); go(cur-1); }
+});
+let wheelLock = 0;
+$("#c").addEventListener("wheel", e => {
+  if (!boarded || moving || performance.now() < wheelLock || Math.abs(e.deltaY) < 30) return;
+  wheelLock = performance.now() + 900; go(cur + (e.deltaY > 0 ? 1 : -1));
+}, {passive:true});
+let ty0 = null;
+$("#c").addEventListener("touchstart", e => { ty0 = [e.touches[0].clientX, e.touches[0].clientY]; }, {passive:true});
+$("#c").addEventListener("touchend", e => {
+  if (!ty0 || !boarded) return; const t = e.changedTouches[0], dx = t.clientX - ty0[0], dy = t.clientY - ty0[1]; ty0 = null;
+  if (Math.max(Math.abs(dx),Math.abs(dy)) < 40) return;
+  go(cur + ((Math.abs(dx) > Math.abs(dy) ? dx : dy) < 0 ? 1 : -1));
+});
+
+function resize(){
+  if (!renderer) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+
+if (ok && window.THREE) {
+  build(); resize(); addEventListener("resize", resize);
+  [camP, camL] = camFor(trainZ, false);
+  camP.x += 30; camP.y += 22; camP.z += 50; // start wide, sweep in on boarding
+  camera.position.copy(camP); camera.lookAt(camL);
+  setPal(0);
+  document.fonts.ready.then(() => { // redraw boards once fonts arrive
+    scene.traverse(o => { if (o.material && o.material.map && o.geometry.type === "PlaneGeometry") { const s = S[Math.round(-(o.parent.position.z - 9)/SP)]; if (s) { o.material.map = boardTexture(s); o.material.needsUpdate = true; } } });
+  });
+  let last = performance.now(), idle = 0;
+  const loop = now => {
+    const dt = Math.min(.05, (now - last)/1000); last = now;
+    let speed = 0;
+    if (moving) {
+      const k = Math.min(1, (now - t0)/dur), e = ease(k);
+      const prevZ = trainZ;
+      trainZ = lerp(from, to, e);
+      speed = Math.abs(trainZ - prevZ);
+      palF = lerp(go.pal[0], go.pal[1], e); setPal(palF);
+      if (k >= 1) { moving = false; showCard(cur); }
+    }
+    train.position.z = trainZ;
+    wheels.forEach(w => w.rotation.x -= speed * 1.6);
+    train.position.y = moving ? Math.sin(now/60) * .03 : 0;
+    idle += dt;
+    scene.userData.clouds.forEach((c,i) => c.position.x += dt * (1 + i%3) * .6);
+    const [tp, tl] = boarded ? camFor(trainZ, moving) : camFor(trainZ, false).map((v,j) => j ? v : v.clone().add(new THREE.Vector3(30 + Math.sin(idle*.2)*6, 22, 50)));
+    const f = 1 - Math.pow(.0015, dt);
+    camP.lerp(tp, f * (boarded ? 1 : .5)); camL.lerp(tl, f);
+    camera.position.copy(camP); camera.lookAt(camL);
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+/* deep links: #background, #work, #contact, #<case id>, #<station id> */
+function jump(i){
+  board(); cur = i; trainZ = stZ(i) + 6; palF = i;
+  if (scene) { setPal(i); [camP, camL] = camFor(trainZ, false); }
+  else setPal(i);
+  showCard(i);
+}
+const h = location.hash.slice(1);
+const si = S.findIndex(s => s.id === h);
+if (si >= 0) jump(si);
+else if (VIEWS[h]) openSheet(h);
+else if (P.some(p => p.id === h)) openSheet("work", h);
+}
+</script>
+</body>
+</html>
